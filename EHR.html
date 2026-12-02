@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MedRecord EHR | Doctor Clinical Portal</title>
+
+  <!-- Public Bootstrap 5.3 CSS (Allowed by professor) -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons for clean clinical UI -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Flatpickr CSS (JS Datepicker Library required by specification) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+
+  <style>
+    body {
+      background-color: #f4f7fa;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    .navbar-brand {
+      font-weight: 700;
+      letter-spacing: 0.4px;
+    }
+    .card {
+      border: none;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    }
+    .ehr-img-thumb {
+      width: 55px;
+      height: 55px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid #dee2e6;
+    }
+    .ehr-img-preview {
+      max-width: 100%;
+      max-height: 220px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid #ced4da;
+    }
+    .section-view {
+      display: none;
+    }
+    .section-view.active {
+      display: block;
+    }
+    .password-hint {
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. NAVIGATION MENU (Static pages + Auth + Dashboard) -->
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top shadow-sm">
+    <div class="container">
+      <a class="navbar-brand" href="#" onclick="showSection('home')">
+        <i class="bi bi-heart-pulse-fill me-2"></i>MedRecord EHR
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item">
+            <a class="nav-link active" href="#" id="nav-home" onclick="showSection('home')">EHR Overview</a>
+          </li>
+          <li class="nav-item">
+            <a class="nav-link" href="#" id="nav-about" onclick="showSection('about')">About Us</a>
+          </li>
+          <li class="nav-item" id="nav-dashboard-item" style="display: none;">
+            <a class="nav-link fw-semibold text-warning" href="#" id="nav-dashboard" onclick="showSection('dashboard')">
+              <i class="bi bi-folder2-open me-1"></i>My Patient EHRs
+            </a>
+          </li>
+        </ul>
+
+        <!-- Right-side Auth Controls -->
+        <div class="d-flex gap-2" id="auth-buttons">
+          <button class="btn btn-outline-light btn-sm" onclick="showSection('login')">Doctor Login</button>
+          <button class="btn btn-light btn-sm text-primary fw-semibold" onclick="showSection('register')">New Doctor Registration</button>
+        </div>
+
+        <div class="d-flex align-items-center gap-3 text-white" id="user-badge" style="display: none !important;">
+          <span class="small"><i class="bi bi-person-badge me-1"></i>Dr. <strong id="logged-doctor-name"></strong></span>
+          <button class="btn btn-outline-light btn-sm" onclick="logoutDoctor()">Logout</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container my-4">
+
+    <!-- =========================================================
+         STATIC PAGE 1: CONTEXTUAL INFO ABOUT THE EHR
+         ========================================================= -->
+    <section id="section-home" class="section-view active">
+      <div class="p-5 mb-4 bg-white rounded-3 shadow-sm border-start border-5 border-primary">
+        <div class="container-fluid py-2">
+          <h1 class="display-6 fw-bold text-primary">Electronic Health Record (EHR) System</h1>
+          <p class="col-md-9 fs-5 text-muted">
+            A dedicated clinical record management platform designed from a physician's perspective to streamline patient documentation, diagnostic imaging, and longitudinal care.
+          </p>
+          <div class="mt-3">
+            <button class="btn btn-primary me-2" onclick="showSection('login')">Access Doctor Portal</button>
+            <button class="btn btn-outline-secondary" onclick="showSection('register')">Register Physician Account</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="card h-100 p-4">
+            <h5 class="text-primary"><i class="bi bi-shield-lock me-2"></i>Physician-Isolated Access</h5>
+            <p class="text-muted mb-0">
+              Each registered doctor accesses and manages strictly their own assigned patient records through authenticated session control.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card h-100 p-4">
+            <h5 class="text-primary"><i class="bi bi-clipboard2-pulse me-2"></i>Structured Clinical Data</h5>
+            <p class="text-muted mb-0">
+              Captures patient demographics, vital signs, allergies, immunizations, visit dates, clinical notes, and diagnostic scans in one unified view.
+            </p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card h-100 p-4">
+            <h5 class="text-primary"><i class="bi bi-speedometer2 me-2"></i>Usability Focused</h5>
+            <p class="text-muted mb-0">
+              Engineered with clean visual hierarchy and straightforward workflows benchmarked against the System Usability Scale (SUS)[cite: 2, 14].
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         STATIC PAGE 2: ABOUT US
+         ========================================================= -->
+    <section id="section-about" class="section-view">
+      <div class="card p-4 p-md-5">
+        <h2 class="text-primary mb-3">About This EHR Application</h2>
+        <p>
+          This Electronic Health Record (EHR) system was developed as part of the <strong>Application of Health Informatics</strong> coursework at <strong>Deggendorf Institute of Technology (THD)</strong>.
+        </p>
+        <p class="text-muted">
+          The objective of this application is to demonstrate clean client-server architecture, structured medical data capture, physician authentication workflows, and complete Create, Read, Update, and Delete (CRUD) operations tailored to clinical practice.
+        </p>
+        <hr>
+        <div class="row">
+          <div class="col-md-6">
+            <h6>System Scope</h6>
+            <ul class="text-muted">
+              <li>Doctor Account Registration with Email Confirmation</li>
+              <li>Secure Login &amp; Password Recovery via Email</li>
+              <li>Doctor-Scoped Patient EHR Management (CRUD)</li>
+              <li>Radiology / Patient Image Upload &amp; Preview</li>
+            </ul>
+          </div>
+          <div class="col-md-6">
+            <h6>Frontend Technologies</h6>
+            <ul class="text-muted">
+              <li>HTML5 Semantic Structure</li>
+              <li>CSS3 &amp; Bootstrap 5 Responsive Grid[cite: 14]</li>
+              <li>Flatpickr JavaScript Datepicker Library[cite: 14]</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         AUTH PAGE 1: NEW DOCTOR REGISTRATION
+         ========================================================= -->
+    <section id="section-register" class="section-view">
+      <div class="row justify-content-center">
+        <div class="col-md-6">
+          <div class="card p-4">
+            <h3 class="text-primary mb-1">New Doctor Registration</h3>
+            <p class="text-muted small mb-4">Create your physician account. An email confirmation link will be dispatched upon submission[cite: 14].</p>
+
+            <div id="register-alert" class="alert d-none" role="alert"></div>
+
+            <form id="registerForm" onsubmit="handleRegister(event)">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Full Name</label>
+                <input type="text" class="form-control" id="reg-fullname" placeholder="e.g., Dr. Anna Weber" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Username</label>
+                <input type="text" class="form-control" id="reg-username" placeholder="e.g., dr_weber" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Work Email Address</label>
+                <input type="email" class="form-control" id="reg-email" placeholder="doctor@hospital.de" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Password</label>
+                <div class="input-group">
+                  <input type="password" class="form-control" id="reg-password" oninput="checkPasswordStrength()" required>
+                  <button class="btn btn-outline-secondary" type="button" onclick="generateStrongPassword()">Suggest Strong</button>
+                </div>
+                <div class="mt-2">
+                  <div class="progress" style="height: 6px;">
+                    <div id="password-strength-bar" class="progress-bar" style="width: 0%;"></div>
+                  </div>
+                  <small id="password-strength-text" class="password-hint text-muted">
+                    Use at least 8 characters with uppercase, lowercase, number, and symbol[cite: 14].
+                  </small>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Register &amp; Send Confirmation Email</button>
+            </form>
+
+            <div class="text-center mt-3">
+              <small class="text-muted">Already registered? <a href="#" onclick="showSection('login')">Login here</a></small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         AUTH PAGE 2: DOCTOR LOGIN
+         ========================================================= -->
+    <section id="section-login" class="section-view">
+      <div class="row justify-content-center">
+        <div class="col-md-5">
+          <div class="card p-4">
+            <h3 class="text-primary mb-1">Doctor Login</h3>
+            <p class="text-muted small mb-4">Sign in to access and manage your assigned patient EHRs[cite: 14].</p>
+
+            <div id="login-alert" class="alert d-none" role="alert"></div>
+
+            <form id="loginForm" onsubmit="handleLogin(event)">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Username</label>
+                <input type="text" class="form-control" id="login-username" placeholder="Enter your username" required>
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Password</label>
+                <input type="password" class="form-control" id="login-password" placeholder="Enter your password" required>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mb-3">
+                <span class="small text-muted">Demo login: <code>dr_smith</code> / <code>Pass@1234</code></span>
+                <a href="#" class="small" onclick="showSection('forgot')">Forgot Password?</a>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Login to EHR System</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         AUTH PAGE 3: FORGOT PASSWORD WITH EMAIL
+         ========================================================= -->
+    <section id="section-forgot" class="section-view">
+      <div class="row justify-content-center">
+        <div class="col-md-5">
+          <div class="card p-4">
+            <h3 class="text-primary mb-1">Reset Password</h3>
+            <p class="text-muted small mb-4">Enter your registered email address to receive password recovery instructions[cite: 14].</p>
+
+            <div id="forgot-alert" class="alert d-none" role="alert"></div>
+
+            <form onsubmit="handleForgotPassword(event)">
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Registered Email</label>
+                <input type="email" class="form-control" id="forgot-email" placeholder="doctor@hospital.de" required>
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Send Password Reset Email</button>
+            </form>
+            <div class="text-center mt-3">
+              <a href="#" class="small" onclick="showSection('login')">Back to Login</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         DOCTOR DASHBOARD: PATIENT EHR CRUD OPERATIONS
+         ========================================================= -->
+    <section id="section-dashboard" class="section-view">
+      <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+          <h3 class="text-primary mb-0">My Patient EHR Records</h3>
+          <small class="text-muted">Showing records exclusively assigned to <strong id="dash-doctor-label"></strong>[cite: 14]</small>
+        </div>
+        <button class="btn btn-success" onclick="openCreateModal()">
+          <i class="bi bi-plus-circle me-1"></i>Add New Patient EHR
+        </button>
+      </div>
+
+      <!-- Search Filter -->
+      <div class="card p-3 mb-3">
+        <div class="row g-2">
+          <div class="col-md-6">
+            <input type="text" id="searchInput" class="form-control" placeholder="Filter patients by name, diagnosis, or blood group..." onkeyup="renderEhrTable()">
+          </div>
+        </div>
+      </div>
+
+      <!-- READ: Patient EHR List Table -->
+      <div class="card p-3">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Scan / Photo</th>
+                <th>Patient Name</th>
+                <th>Sex &amp; DOB</th>
+                <th>Weight (kg)</th>
+                <th>Primary Diagnosis</th>
+                <th>Allergies &amp; Immunizations</th>
+                <th>Visit Date</th>
+                <th class="text-end">CRUD Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ehrTableBody">
+              <!-- Populated dynamically via JS (replace with PHP/Flask loop in backend integration) -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- =========================================================
+       CREATE / UPDATE PATIENT EHR MODAL FORM
+       Contains all mandatory input controls required by Prof. Ge:
+       - At least 3 text/number inputs
+       - 1 checkbox group
+       - 1 radio group
+       - 1 native HTML date input
+       - 1 JS library datepicker (Flatpickr)
+       - 1 textarea
+       - 1 image upload and display function
+       ========================================================= -->
+  <div class="modal fade" id="ehrFormModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title" id="ehrModalTitle">Create New Patient EHR</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="ehrRecordForm" onsubmit="saveEhrRecord(event)">
+          <div class="modal-body">
+            <input type="hidden" id="ehr-id">
+
+            <div class="row g-3">
+              <!-- Input 1 (Text) -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">1. Patient Full Name *</label>
+                <input type="text" class="form-control" id="ehr-name" placeholder="e.g., Lukas Meyer" required>
+              </div>
+
+              <!-- Input 2 (Number) -->
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">2. Weight (kg) *</label>
+                <input type="number" step="0.1" class="form-control" id="ehr-weight" placeholder="e.g., 74.5" required>
+              </div>
+
+              <!-- Input 3 (Text) -->
+              <div class="col-md-3">
+                <label class="form-label fw-semibold">3. Blood Pressure *</label>
+                <input type="text" class="form-control" id="ehr-bp" placeholder="e.g., 120/80" required>
+              </div>
+
+              <!-- Input 4 (Text) -->
+              <div class="col-md-12">
+                <label class="form-label fw-semibold">4. Primary Diagnosis / Vital Summary *</label>
+                <input type="text" class="form-control" id="ehr-diagnosis" placeholder="e.g., Essential Hypertension (I10)" required>
+              </div>
+
+              <!-- Radio Group (Required: 1 radio data) -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold d-block">5. Biological Sex (Radio) *</label>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" name="ehrSex" id="sexMale" value="Male" required>
+                  <label class="form-check-label" for="sexMale">Male</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" name="ehrSex" id="sexFemale" value="Female">
+                  <label class="form-check-label" for="sexFemale">Female</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input" type="radio" name="ehrSex" id="sexOther" value="Other">
+                  <label class="form-check-label" for="sexOther">Other</label>
+                </div>
+              </div>
+
+              <!-- Checkbox Group (Required: 1 checkbox data) -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold d-block">6. Allergies &amp; Immunization Flags (Checkbox)</label>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input ehr-check" type="checkbox" value="Penicillin Allergy" id="chkPenicillin">
+                  <label class="form-check-label" for="chkPenicillin">Penicillin Allergy</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input ehr-check" type="checkbox" value="Tetanus Vaccinated" id="chkTetanus">
+                  <label class="form-check-label" for="chkTetanus">Tetanus Vaccinated</label>
+                </div>
+                <div class="form-check form-check-inline">
+                  <input class="form-check-input ehr-check" type="checkbox" value="COVID-19 Immunized" id="chkCovid">
+                  <label class="form-check-label" for="chkCovid">COVID-19 Immunized</label>
+                </div>
+              </div>
+
+              <!-- Native Date Input (Required: 1 input data for date) -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">7. Date of Birth (HTML5 Date Input) *</label>
+                <input type="date" class="form-control" id="ehr-dob" required>
+              </div>
+
+              <!-- JS Library Datepicker (Required: datepicker from some JS lib) -->
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">8. Clinical Visit Date (Flatpickr JS) *</label>
+                <input type="text" class="form-control bg-white" id="ehr-visit-date" placeholder="Select date via JS picker..." required>
+              </div>
+
+              <!-- Textarea (Required: 1 textarea data) -->
+              <div class="col-12">
+                <label class="form-label fw-semibold">9. Medical History, Medications &amp; Clinical Notes (Textarea) *</label>
+                <textarea class="form-control" id="ehr-notes" rows="3" placeholder="Enter detailed anamnesis, prescriptions, lab notes, or billing remarks..." required></textarea>
+              </div>
+
+              <!-- Image Upload & Display (Required: 1 image upload and display function) -->
+              <div class="col-12">
+                <label class="form-label fw-semibold">10. Radiology Scan / Patient Image Upload &amp; Preview</label>
+                <input type="file" class="form-control" id="ehr-image-input" accept="image/*" onchange="previewUploadedImage(event)">
+                <div class="mt-2 text-center bg-light p-2 rounded" id="imagePreviewContainer" style="display: none;">
+                  <img id="ehr-image-preview" class="ehr-img-preview" src="" alt="Uploaded Clinical Image Preview">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary">Save Patient EHR</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       READ DETAIL MODAL (Full EHR View + Image Display)
+       ========================================================= -->
+  <div class="modal fade" id="ehrViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-content">
+        <div class="modal-header bg-info text-dark">
+          <h5 class="modal-title"><i class="bi bi-file-earmark-medical me-2"></i>Complete Patient EHR Record</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="ehrViewBody">
+          <!-- Populated dynamically -->
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Flatpickr JS Datepicker Library -->
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+
+  <script>
+    // Initialize Flatpickr JS Datepicker
+    const visitDatePicker = flatpickr("#ehr-visit-date", {
+      dateFormat: "Y-m-d",
+      allowInput: true
+    });
+
+    // Bootstrap Modal Instances
+    const ehrFormModal = new bootstrap.Modal(document.getElementById('ehrFormModal'));
+    const ehrViewModal = new bootstrap.Modal(document.getElementById('ehrViewModal'));
+
+    // Mock Client-Side State (Replace with Backend API / PHP / Flask calls)
+    let currentDoctor = null;
+    let currentUploadedImageBase64 = "";
+
+    // Sample pre-populated records scoped by doctor username
+    let ehrRecords = [
+      {
+        id: 101,
+        doctorUsername: "dr_smith",
+        name: "David Anderson",
+        weight: 68.5,
+        bp: "118/76",
+        diagnosis: "Acute Gastritis",
+        sex: "Male",
+        flags: ["Tetanus Vaccinated", "COVID-19 Immunized"],
+        dob: "1994-05-14",
+        visitDate: "2026-11-20",
+        notes: "Mild pain in right lower quadrant. Prescribed Pantoprazole 40mg once daily for 14 days.",
+        image: "https://placehold.co/150x150/e9ecef/495057?text=Abdomen+Scan"
+      },
+      {
+        id: 102,
+        doctorUsername: "dr_smith",
+        name: "Clara Hoffmann",
+        weight: 61.0,
+        bp: "122/80",
+        diagnosis: "Seasonal Allergic Rhinitis",
+        sex: "Female",
+        flags: ["Penicillin Allergy", "COVID-19 Immunized"],
+        dob: "1988-09-02",
+        visitDate: "2026-11-22",
+        notes: "Avoid beta-lactam antibiotics due to documented penicillin allergy. Cetirizine 10mg PRN.",
+        image: "https://placehold.co/150x150/e9ecef/495057?text=Lab+Report"
+      }
+    ];
+
+    // Navigation Controller
+    function showSection(sectionName) {
+      if (sectionName === 'dashboard' && !currentDoctor) {
+        showSection('login');
+        return;
+      }
+      document.querySelectorAll('.section-view').forEach(sec => sec.classList.remove('active'));
+      document.getElementById('section-' + sectionName).classList.add('active');
+
+      document.querySelectorAll('.nav-link').forEach(link => link.classList.remove('active'));
+      const activeNav = document.getElementById('nav-' + sectionName);
+      if (activeNav) activeNav.classList.add('active');
+    }
+
+    // Strong Password Suggestion & Meter
+    function generateStrongPassword() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*";
+      let pass = "Med@2026";
+      for (let i = 0; i < 6; i++) {
+        pass += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      const input = document.getElementById('reg-password');
+      input.type = "text";
+      input.value = pass;
+      checkPasswordStrength();
+    }
+
+    function checkPasswordStrength() {
+      const val = document.getElementById('reg-password').value;
+      const bar = document.getElementById('password-strength-bar');
+      const text = document.getElementById('password-strength-text');
+
+      let score = 0;
+      if (val.length >= 8) score += 25;
+      if (/[A-Z]/.test(val)) score += 25;
+      if (/[0-9]/.test(val)) score += 25;
+      if (/[^A-Za-z0-9]/.test(val)) score += 25;
+
+      bar.style.width = score + "%";
+      if (score <= 25) {
+        bar.className = "progress-bar bg-danger";
+        text.textContent = "Weak password — add uppercase, numbers, and symbols.";
+      } else if (score <= 75) {
+        bar.className = "progress-bar bg-warning";
+        text.textContent = "Moderate password — almost strong.";
+      } else {
+        bar.className = "progress-bar bg-success";
+        text.textContent = "Strong password ready.";
+      }
+    }
+
+    // Mock Registration with Email Confirmation Message
+    function handleRegister(e) {
+      e.preventDefault();
+      const email = document.getElementById('reg-email').value;
+      const username = document.getElementById('reg-username').value;
+      const alertBox = document.getElementById('register-alert');
+      alertBox.className = "alert alert-success";
+      alertBox.innerHTML = `<strong>Confirmation Email Sent!</strong> A verification link has been sent to <u>${email}</u>. Once confirmed, log in as <strong>${username}</strong>.`;
+      alertBox.classList.remove('d-none');
+      e.target.reset();
+    }
+
+    // Mock Doctor Login
+    function handleLogin(e) {
+      e.preventDefault();
+      const username = document.getElementById('login-username').value.trim();
+      if (!username) return;
+
+      currentDoctor = username;
+      document.getElementById('logged-doctor-name').textContent = currentDoctor;
+      document.getElementById('dash-doctor-label').textContent = "Dr. " + currentDoctor;
+
+      document.getElementById('auth-buttons').style.setProperty('display', 'none', 'important');
+      document.getElementById('user-badge').style.setProperty('display', 'flex', 'important');
+      document.getElementById('nav-dashboard-item').style.display = 'block';
+
+      renderEhrTable();
+      showSection('dashboard');
+    }
+
+    function logoutDoctor() {
+      currentDoctor = null;
+      document.getElementById('auth-buttons').style.setProperty('display', 'flex', 'important');
+      document.getElementById('user-badge').style.setProperty('display', 'none', 'important');
+      document.getElementById('nav-dashboard-item').style.display = 'none';
+      showSection('home');
+    }
+
+    function handleForgotPassword(e) {
+      e.preventDefault();
+      const email = document.getElementById('forgot-email').value;
+      const alertBox = document.getElementById('forgot-alert');
+      alertBox.className = "alert alert-info";
+      alertBox.innerHTML = `Password recovery link dispatched to <strong>${email}</strong>.`;
+      alertBox.classList.remove('d-none');
+    }
+
+    // Image Upload Preview Handler
+    function previewUploadedImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        currentUploadedImageBase64 = e.target.result;
+        document.getElementById('ehr-image-preview').src = currentUploadedImageBase64;
+        document.getElementById('imagePreviewContainer').style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // CREATE: Open Empty Modal
+    function openCreateModal() {
+      document.getElementById('ehrModalTitle').textContent = "Create New Patient EHR";
+      document.getElementById('ehrRecordForm').reset();
+      document.getElementById('ehr-id').value = "";
+      visitDatePicker.clear();
+      currentUploadedImageBase64 = "";
+      document.getElementById('imagePreviewContainer').style.display = 'none';
+      ehrFormModal.show();
+    }
+
+    // UPDATE: Populate Modal with Existing Record
+    function openEditModal(id) {
+      const record = ehrRecords.find(r => r.id === id && r.doctorUsername === currentDoctor);
+      if (!record) return;
+
+      document.getElementById('ehrModalTitle').textContent = "Edit Patient EHR #" + record.id;
+      document.getElementById('ehr-id').value = record.id;
+      document.getElementById('ehr-name').value = record.name;
+      document.getElementById('ehr-weight').value = record.weight;
+      document.getElementById('ehr-bp').value = record.bp;
+      document.getElementById('ehr-diagnosis').value = record.diagnosis;
+      document.getElementById('ehr-dob').value = record.dob;
+      visitDatePicker.setDate(record.visitDate);
+      document.getElementById('ehr-notes').value = record.notes;
+
+      // Set Radio
+      document.querySelectorAll('input[name="ehrSex"]').forEach(r => {
+        r.checked = (r.value === record.sex);
+      });
+
+      // Set Checkboxes
+      document.querySelectorAll('.ehr-check').forEach(chk => {
+        chk.checked = record.flags.includes(chk.value);
+      });
+
+      // Set Image Preview
+      currentUploadedImageBase64 = record.image || "";
+      if (currentUploadedImageBase64) {
+        document.getElementById('ehr-image-preview').src = currentUploadedImageBase64;
+        document.getElementById('imagePreviewContainer').style.display = 'block';
+      } else {
+        document.getElementById('imagePreviewContainer').style.display = 'none';
+      }
+
+      ehrFormModal.show();
+    }
+
+    // SAVE (Create or Update)
+    function saveEhrRecord(e) {
+      e.preventDefault();
+      const idVal = document.getElementById('ehr-id').value;
+      const selectedSex = document.querySelector('input[name="ehrSex"]:checked')?.value || "Other";
+      const selectedFlags = Array.from(document.querySelectorAll('.ehr-check:checked')).map(c => c.value);
+
+      const recordPayload = {
+        id: idVal ? parseInt(idVal) : Date.now(),
+        doctorUsername: currentDoctor,
+        name: document.getElementById('ehr-name').value,
+        weight: parseFloat(document.getElementById('ehr-weight').value),
+        bp: document.getElementById('ehr-bp').value,
+        diagnosis: document.getElementById('ehr-diagnosis').value,
+        sex: selectedSex,
+        flags: selectedFlags,
+        dob: document.getElementById('ehr-dob').value,
+        visitDate: document.getElementById('ehr-visit-date').value,
+        notes: document.getElementById('ehr-notes').value,
+        image: currentUploadedImageBase64 || "https://placehold.co/150x150/e9ecef/495057?text=No+Image"
+      };
+
+      if (idVal) {
+        const idx = ehrRecords.findIndex(r => r.id === parseInt(idVal));
+        if (idx !== -1) ehrRecords[idx] = recordPayload;
+      } else {
+        ehrRecords.unshift(recordPayload);
+      }
+
+      ehrFormModal.hide();
+      renderEhrTable();
+    }
+
+    // READ: View Single Complete EHR
+    function viewEhrDetail(id) {
+      const r = ehrRecords.find(item => item.id === id && item.doctorUsername === currentDoctor);
+      if (!r) return;
+
+      document.getElementById('ehrViewBody').innerHTML = `
+        <div class="row g-3">
+          <div class="col-md-4 text-center">
+            <img src="${r.image}" class="img-fluid rounded border mb-2" alt="Clinical Scan">
+            <div class="small text-muted">Uploaded Clinical / Radiology Image</div>
+          </div>
+          <div class="col-md-8">
+            <h4 class="text-primary mb-1">${r.name}</h4>
+            <p class="text-muted mb-2"><strong>Sex:</strong> ${r.sex} | <strong>DOB:</strong> ${r.dob} | <strong>Weight:</strong> ${r.weight} kg</p>
+            <p class="mb-2"><strong>Blood Pressure:</strong> ${r.bp} mmHg | <strong>Visit Date:</strong> ${r.visitDate}</p>
+            <p class="mb-2"><strong>Primary Diagnosis:</strong> <span class="badge bg-primary">${r.diagnosis}</span></p>
+            <p class="mb-2"><strong>Allergies / Immunizations:</strong> ${r.flags.length ? r.flags.join(', ') : 'None recorded'}</p>
+            <hr>
+            <h6>Clinical Notes &amp; Medication:</h6>
+            <p class="bg-light p-3 rounded border mb-0">${r.notes}</p>
+          </div>
+        </div>
+      `;
+      ehrViewModal.show();
+    }
+
+    // DELETE: Remove Record
+    function deleteEhrRecord(id) {
+      if (!confirm("Are you sure you want to delete this patient EHR?")) return;
+      ehrRecords = ehrRecords.filter(r => !(r.id === id && r.doctorUsername === currentDoctor));
+      renderEhrTable();
+    }
+
+    // RENDER TABLE (Strictly filtered to currentDoctor)
+    function renderEhrTable() {
+      const tbody = document.getElementById('ehrTableBody');
+      const query = document.getElementById('searchInput').value.toLowerCase();
+
+      const myRecords = ehrRecords.filter(r =>
+        r.doctorUsername === currentDoctor &&
+        (r.name.toLowerCase().includes(query) || r.diagnosis.toLowerCase().includes(query))
+      );
+
+      if (myRecords.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center text-muted py-4">No patient EHR records found for Dr. ${currentDoctor}. Click "Add New Patient EHR" to create one.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = myRecords.map(r => `
+        <tr>
+          <td><img src="${r.image}" class="ehr-img-thumb" alt="Scan"></td>
+          <td class="fw-semibold">${r.name}</td>
+          <td>${r.sex}<br><small class="text-muted">${r.dob}</small></td>
+          <td>${r.weight} kg<br><small class="text-muted">BP: ${r.bp}</small></td>
+          <td><span class="badge bg-primary-subtle text-primary border border-primary-subtle">${r.diagnosis}</span></td>
+          <td>${r.flags.map(f => `<span class="badge bg-secondary me-1">${f}</span>`).join('') || '<span class="text-muted small">None</span>'}</td>
+          <td>${r.visitDate}</td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-info me-1" title="Read" onclick="viewEhrDetail(${r.id})"><i class="bi bi-eye"></i></button>
+            <button class="btn btn-sm btn-outline-primary me-1" title="Update" onclick="openEditModal(${r.id})"><i class="bi bi-pencil"></i></button>
+            <button class="btn btn-sm btn-outline-danger" title="Delete" onclick="deleteEhrRecord(${r.id})"><i class="bi bi-trash"></i></button>
+          </td>
+        </tr>
+      `).join('');
+    }
+  </script>
+</body>
+</html>
